@@ -6,7 +6,7 @@
 /*   By: ayteyssi <ayteyssi@student.42.fr>          +#+  +:+       +#+        */
 /*                                                +#+#+#+#+#+   +#+           */
 /*   Created: 2026/04/02 15:11:06 by ayteyssi          #+#    #+#             */
-/*   Updated: 2026/05/06 20:05:40 by ayteyssi         ###   ########.fr       */
+/*   Updated: 2026/05/07 19:07:18 by ayteyssi         ###   ########.fr       */
 /*                                                                            */
 /* ************************************************************************** */
 
@@ -16,11 +16,19 @@
 #include <stdlib.h>
 #include <unistd.h>
 
-/*void	protected_print()
+void	codexion_print(struct timeval program_start, int coder_id, char *msg)
 {
-	static pthread_mutex_t mutex;
-	if 
-}*/
+	static pthread_mutex_t	mutex = PTHREAD_MUTEX_INITIALIZER;
+	struct timeval			time_now;
+	unsigned long int		timestamp;
+
+	gettimeofday(&time_now, NULL);
+	timestamp = (time_now.tv_sec * 1000) - (program_start.tv_sec * 1000)
+		+ (time_now.tv_usec / 1000) - (program_start.tv_usec / 1000);
+	pthread_mutex_lock(&mutex);
+	printf("%lu %i %s\n", timestamp, coder_id, msg);
+	pthread_mutex_unlock(&mutex);
+}
 
 void	*coder_task(void *data)
 {
@@ -33,11 +41,11 @@ void	*coder_task(void *data)
 	infos = data;
 	while (rep < infos->params.number_of_compiles_required)
 	{
-		printf("%i is compiling\n", infos->id);
+		codexion_print(infos->program_start, infos->id, "is compiling");
 		usleep(infos->params.time_to_compile);
-		printf("%i is debugging\n", infos->id);
+		codexion_print(infos->program_start, infos->id, "is debugging");
 		usleep(infos->params.time_to_debug);
-		printf("%i is refactoring\n", infos->id);
+		codexion_print(infos->program_start, infos->id, "is refactoring");
 		usleep(infos->params.time_to_refactor);
 		rep++;
 	}

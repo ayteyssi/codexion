@@ -6,7 +6,7 @@
 /*   By: ayteyssi <ayteyssi@student.42.fr>          +#+  +:+       +#+        */
 /*                                                +#+#+#+#+#+   +#+           */
 /*   Created: 2026/04/02 17:03:38 by ayteyssi          #+#    #+#             */
-/*   Updated: 2026/05/06 18:16:08 by ayteyssi         ###   ########.fr       */
+/*   Updated: 2026/05/07 20:32:22 by ayteyssi         ###   ########.fr       */
 /*                                                                            */
 /* ************************************************************************** */
 
@@ -32,6 +32,7 @@ typedef struct s_dongle
 {
 	pthread_mutex_t	mutex;
 	unsigned int	last_use;
+	pthread_t		heap[2];
 }	t_dongle;
 
 typedef struct s_coder_infos
@@ -40,7 +41,6 @@ typedef struct s_coder_infos
 	t_params		params;
 	struct timeval	program_start;
 }	t_coder_infos;
-
 
 typedef struct s_hub
 {
