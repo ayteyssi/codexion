@@ -6,51 +6,60 @@
 /*   By: ayteyssi <ayteyssi@student.42.fr>          +#+  +:+       +#+        */
 /*                                                +#+#+#+#+#+   +#+           */
 /*   Created: 2026/05/25 19:06:19 by ayteyssi          #+#    #+#             */
-/*   Updated: 2026/05/26 17:51:00 by ayteyssi         ###   ########.fr       */
+/*   Updated: 2026/06/24 03:55:35 by ayteyssi         ###   ########.fr       */
 /*                                                                            */
 /* ************************************************************************** */
 
 #include "codexion.h"
+#include <stdlib.h>
 
-static t_coder	*init_coder(t_hub *hub, int id)
+int	init_coder(t_coder *coder, t_hub *hub)
 {
-	t_coder	*coder;
-
-	coder = malloc(sizeof(t_coder));
-	if (!coder)
-		return (NULL);
+	coder->node = malloc(sizeof(t_heap_node));
+	if (!coder->node || pthread_mutex_init(&coder->mutex, NULL) != 0)
+	{
+		free(coder->node);
+		return (0);
+	}
+	coder->node->id = coder->id;
+	if (pthread_mutex_init(&coder->node->mutex, NULL) != 0)
+	{
+		free(coder->node);
+		pthread_mutex_destroy(&coder->mutex);
+		return (0);
+	}
+	coder->node->next = NULL;
 	coder->hub = hub;
-	coder->id = id;
-	coder->last_compile = hub->program_start;
-	coder->next = NULL;
-	coder->prev = NULL;
-	return (coder);
+	coder->finished = -1;
+	coder->left_dongle = &hub->dongles[coder->id - 1];
+	if (hub->params->number_of_coders == 1)
+		coder->right_dongle = NULL;
+	else if (coder->id == hub->params->number_of_coders)
+		coder->right_dongle = &hub->dongles[0];
+	else
+		coder->right_dongle = &hub->dongles[coder->id];
+	return (1);
 }
 
 static t_coder	*init_coders(t_hub *hub)
 {
-	int		id;
+	int		i;
 	t_coder	*coders;
-	t_coder	*coder;
 
-	id = 1;
-	coder = init_coder(hub, id++);
-	if (!coder)
+	i = 0;
+	coders = malloc(sizeof(t_coder) * (hub->params->number_of_coders));
+	if (!coders)
 		return (NULL);
-	coders = coder;
-	while (id < hub->params->number_of_coders)
+	while (i < hub->params->number_of_coders)
 	{
-		coder->next = init_coder(hub, id++);
-		if (!coder->next)
+		coders[i].id = i + 1;
+		if (!init_coder(&coders[i++], hub))
 		{
-			free_coders(&coders);
+			/* destroy mutex (--i) */
+			free(coders);
 			return (NULL);
 		}
-		coder->next->prev = coder;
-		coder = coder->next;
 	}
-	coders->prev = coder;
-	coder->next = coders;
 	return (coders);
 }
 
@@ -65,29 +74,44 @@ static t_dongle	*init_dongles(t_params *params)
 	i = 0;
 	while (i < params->number_of_coders)
 	{
-		dongles[i];
+		dongles[i].last_use.tv_sec = 0;
+		dongles[i].last_use.tv_usec = 0;
+		if (pthread_mutex_init(&dongles[i].mutex, NULL) != 0)
+		{
+			free(dongles);
+			return (NULL);
+		}
 		i++;
 	}
 	return (dongles);
 }
 
+
 t_hub	*init_hub(t_params *params)
 {
 	t_hub	*hub;
-
+/* protect inits */
 	hub = malloc(sizeof(t_hub));
 	if (!hub)
 		return (NULL);
+	hub->heap = NULL;
+	pthread_mutex_init(&hub->heap_mutex, NULL);
 	hub->burnout = 0;
+	pthread_mutex_init(&hub->burnout_mutex, NULL);
+	hub->params = params;
+	hub->monitor_ready = 0;
+	pthread_cond_init(&hub->signal, NULL);
 	hub->dongles = init_dongles(params);
 	if (!hub->dongles)
 	{
+		free(hub->heap);
 		free(hub);
 		return (NULL);
 	}
 	hub->coders = init_coders(hub);
 	if (!hub->coders)
 	{
+		free(hub->heap);
 		free(hub->dongles);
 		free(hub);
 		return (NULL);
