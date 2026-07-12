@@ -6,14 +6,15 @@ INC_DIR = ./
 
 INC = ${INC_DIR}codexion.h
 
-SRCS =	main.c				\
-		parsing.c			\
-		initialization.c	\
-		tasks.c				\
-		tasks_utils.c		\
-		monitoring.c		\
-		schedulers.c		\
-		dongles_management.c
+SRCS =	main.c						\
+		parsing.c					\
+		initialization.c			\
+		tasks.c						\
+		tasks_utils.c				\
+		monitoring.c				\
+		schedulers.c				\
+		dongles_management.c		\
+		dongles_management_utils.c
 
 OBJS = ${SRCS:.c=.o}
 

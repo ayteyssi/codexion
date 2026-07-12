@@ -6,7 +6,7 @@
 /*   By: ayteyssi <ayteyssi@student.42.fr>          +#+  +:+       +#+        */
 /*                                                +#+#+#+#+#+   +#+           */
 /*   Created: 2026/06/19 11:32:53 by ayteyssi          #+#    #+#             */
-/*   Updated: 2026/06/24 04:22:12 by ayteyssi         ###   ########.fr       */
+/*   Updated: 2026/07/12 14:54:13 by ayteyssi         ###   ########.fr       */
 /*                                                                            */
 /* ************************************************************************** */
 
@@ -20,39 +20,71 @@ void	release_dongles(t_coder *coder)
 	pthread_mutex_unlock(&coder->right_dongle->mutex);
 }
 
-int	queue(t_coder *coder)
+int	error_release_dongles(t_dongle *dongle, pthread_mutex_t *already_locked)
 {
-	int	left_coder;
-	int	right_coder;
+	if (already_locked)
+			pthread_mutex_unlock(already_locked);
+	pthread_mutex_unlock(&dongle->mutex);
+	return (1);
+}
 
-	if (coder->id == 1)
-		left_coder = coder->hub->params->number_of_coders;
-	else
-		left_coder = coder->id - 1;
-	if (coder->id == coder->hub->params->number_of_coders)
-		right_coder = 1;
-	else
-		right_coder = coder->id + 1;
+int	take_dongle(t_coder *coder, t_dongle *dongle,
+				pthread_mutex_t *already_locked)
+{
+	if (!dongle)
+	{
+		if (already_locked)
+			pthread_mutex_unlock(already_locked);
+		return (1);
+	}
+	pthread_mutex_lock(&dongle->mutex);
+	if (find_coders(coder))
+		return (error_release_dongles(dongle, already_locked));
+	if (wait_dongle(dongle, coder->hub) == 1)
+		return (error_release_dongles(dongle, already_locked));
+	if (find_coders(coder))
+		return (error_release_dongles(dongle, already_locked));
+	return (0);
+}
+
+#include <stdio.h>
+int	queue(t_coder *coder)
+{ /* gérer le 1 coder */
+	while (1)
+	{
+		if (take_dongle(coder, coder->left_dongle, NULL) == 1
+			|| take_dongle(coder, coder->right_dongle,
+				&coder->left_dongle->mutex) == 1)
+		{
+			pthread_mutex_lock(&coder->hub->burnout_mutex);
+			if (wait(coder->hub, coder->hub->params->time_to_compile) == 1)
+				return (1);
+		}
+		else
+			break ;
+	}
+	out_queue(coder);
+	return (0);
 }
 
 int	take_dongles(t_coder *coder)
 {
+	/*while (find_coders(coder)) // && !burnout
+		wait(coder->hub, coder->hub->params->time_to_compile);*/ // ???
 	pthread_mutex_lock(&coder->hub->heap_mutex);
 	if (!coder->hub->heap)
-		coder->hub->heap = coder->node;
+		coder->hub->heap = coder;
 	else
 		coder->hub->params->scheduler(coder);
 	pthread_mutex_unlock(&coder->hub->heap_mutex);
-	if (queue == 1)
+	if (queue(coder) == 1)
 		return (1);
-	pthread_mutex_lock(&coder->left_dongle->mutex);
-	pthread_mutex_lock(&coder->right_dongle->mutex);
 	pthread_mutex_lock(&coder->hub->burnout_mutex);
 	if (!coder->hub->burnout)
 	{
 		codexion_print(coder, "has taken a dongle");
 		codexion_print(coder, "has taken a dongle");
 	}
-	pthread_mutex_lock(&coder->hub->burnout_mutex);
+	pthread_mutex_unlock(&coder->hub->burnout_mutex);
 	return (0);
 }

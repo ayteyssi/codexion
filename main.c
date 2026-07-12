@@ -6,13 +6,23 @@
 /*   By: ayteyssi <ayteyssi@student.42.fr>          +#+  +:+       +#+        */
 /*                                                +#+#+#+#+#+   +#+           */
 /*   Created: 2026/05/11 17:33:30 by ayteyssi          #+#    #+#             */
-/*   Updated: 2026/06/19 10:56:23 by ayteyssi         ###   ########.fr       */
+/*   Updated: 2026/07/12 13:32:37 by ayteyssi         ###   ########.fr       */
 /*                                                                            */
 /* ************************************************************************** */
 
 #include "codexion.h"
 #include <unistd.h>
 #include <stdlib.h>
+
+int	ft_strlen(char *str)
+{
+	int	i;
+
+	i = 0;
+	while (str[i])
+		i++;
+	return (i);
+}
 
 int	run_program(t_hub *hub)
 {
@@ -44,10 +54,16 @@ int	main(int ac, char **av)
 {
 	t_hub		*hub;
 	t_params	params;
+	char		*error_msg;
 	int			program_result;
 
 	(void)ac;
-	get_params(&av[1], &params);
+	error_msg = get_params(ac, &av[1], &params);
+	if (error_msg != NULL)
+	{
+		write(2, error_msg, ft_strlen(error_msg));
+		return (0);
+	}
 	hub = init_hub(&params);
 	if (!hub)
 	{
@@ -55,8 +71,8 @@ int	main(int ac, char **av)
 		return (0);
 	}
 	program_result = run_program(hub);
-	if (program_result == 1)
-		write(2, "Memory error.", 32);
+	if (program_result == 1) // utiliser error_msg
+		write(2, "Memory error.", 13);
 	else if (program_result == 2)
 		write(2, "Thread creation error.", 22);
 	free(hub->coders);

@@ -6,7 +6,7 @@
 /*   By: ayteyssi <ayteyssi@student.42.fr>          +#+  +:+       +#+        */
 /*                                                +#+#+#+#+#+   +#+           */
 /*   Created: 2026/05/25 14:45:31 by ayteyssi          #+#    #+#             */
-/*   Updated: 2026/06/24 04:08:42 by ayteyssi         ###   ########.fr       */
+/*   Updated: 2026/07/12 02:50:19 by ayteyssi         ###   ########.fr       */
 /*                                                                            */
 /* ************************************************************************** */
 
@@ -39,9 +39,7 @@ int	debug(t_coder *coder)
 	pthread_mutex_lock(&coder->hub->burnout_mutex);
 	if (!coder->hub->burnout)
 		codexion_print(coder, "is debugging");
-	if (wait(coder->hub, coder->hub->params->time_to_debug))
-		return (1);
-	return (0);
+	return (wait(coder->hub, coder->hub->params->time_to_debug));
 }
 
 int	refactor(t_coder *coder)
@@ -49,14 +47,12 @@ int	refactor(t_coder *coder)
 	pthread_mutex_lock(&coder->hub->burnout_mutex);
 	if (!coder->hub->burnout)
 		codexion_print(coder, "is refactoring");
-	if (wait(coder->hub, coder->hub->params->time_to_refactor))
-		return (1);
-	return (0);
+	return (wait(coder->hub, coder->hub->params->time_to_refactor));
 }
 
 void	*routine(void *data)
 {
-	int	i;
+	int		i;
 	t_coder	*coder;
 
 	coder = data;
@@ -69,7 +65,7 @@ void	*routine(void *data)
 	coder->finished = 0;
 	pthread_mutex_unlock(&coder->mutex);
 	i = 0;
-	while (i < coder->hub->params->number_of_compiles_required)
+	while (i < coder->hub->params->number_of_compiles_required) // faire continuer indéfiniment
 	{
 		if (compile(coder, i + 1) || debug(coder) || refactor(coder))
 			break ;

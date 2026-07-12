@@ -6,7 +6,7 @@
 /*   By: ayteyssi <ayteyssi@student.42.fr>          +#+  +:+       +#+        */
 /*                                                +#+#+#+#+#+   +#+           */
 /*   Created: 2026/06/10 16:51:05 by ayteyssi          #+#    #+#             */
-/*   Updated: 2026/06/24 03:58:04 by ayteyssi         ###   ########.fr       */
+/*   Updated: 2026/07/12 02:49:44 by ayteyssi         ###   ########.fr       */
 /*                                                                            */
 /* ************************************************************************** */
 
@@ -16,7 +16,7 @@
 
 /* time_to_wait in milliseconds */
 void	absolute_waiting(int time_to_wait, struct timespec *abs_wait,
-						 struct timeval *optional_starting_point)
+						struct timeval *optional_starting_point)
 {
 	struct timeval			starting_time;
 
@@ -25,7 +25,8 @@ void	absolute_waiting(int time_to_wait, struct timespec *abs_wait,
 	else
 		gettimeofday(&starting_time, NULL);
 	abs_wait->tv_sec = starting_time.tv_sec + time_to_wait / 1000;
-	abs_wait->tv_nsec = starting_time.tv_usec * 1000 + (time_to_wait % 1000) * 1000000;
+	abs_wait->tv_nsec = (starting_time.tv_usec * 1000
+			+ (time_to_wait % 1000) * 1000000);
 	if (abs_wait->tv_nsec >= 1000000000)
 	{
 		abs_wait->tv_sec++;
@@ -58,12 +59,15 @@ int	wait(t_hub *hub, int time_to_wait)
 	while (!hub->burnout)
 	{
 		rc = pthread_cond_timedwait(&hub->signal, &hub->burnout_mutex,
-									&absolute_waiting_time);
+				&absolute_waiting_time);
 		if (rc == ETIMEDOUT)
-			break;
+			break ;
+	}
+	if (hub->burnout)
+	{
+		pthread_mutex_unlock(&hub->burnout_mutex);
+		return (1);
 	}
 	pthread_mutex_unlock(&hub->burnout_mutex);
-	if (rc == ETIMEDOUT)
-		return (0);
-	return (1);
+	return (0);
 }
