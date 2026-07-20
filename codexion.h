@@ -6,7 +6,7 @@
 /*   By: ayteyssi <ayteyssi@student.42.fr>          +#+  +:+       +#+        */
 /*                                                +#+#+#+#+#+   +#+           */
 /*   Created: 2026/05/11 17:05:19 by ayteyssi          #+#    #+#             */
-/*   Updated: 2026/07/19 15:31:07 by ayteyssi         ###   ########.fr       */
+/*   Updated: 2026/07/20 13:52:32 by ayteyssi         ###   ########.fr       */
 /*                                                                            */
 /* ************************************************************************** */
 
@@ -65,7 +65,8 @@ typedef struct s_hub
 	pthread_mutex_t	count_mutex;
 	int				burnout;
 	pthread_mutex_t	burnout_mutex;
-	pthread_cond_t	signal;
+	pthread_cond_t	start_signal;
+	pthread_cond_t	burnout_signal;
 }	t_hub;
 
 // Initialization

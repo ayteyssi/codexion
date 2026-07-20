@@ -6,12 +6,32 @@
 /*   By: ayteyssi <ayteyssi@student.42.fr>          +#+  +:+       +#+        */
 /*                                                +#+#+#+#+#+   +#+           */
 /*   Created: 2026/07/12 15:54:27 by ayteyssi          #+#    #+#             */
-/*   Updated: 2026/07/19 02:49:43 by ayteyssi         ###   ########.fr       */
+/*   Updated: 2026/07/20 14:26:38 by ayteyssi         ###   ########.fr       */
 /*                                                                            */
 /* ************************************************************************** */
 
 #include "codexion.h"
 #include <stdlib.h>
+
+int	hub_inits2(t_hub *hub)
+{
+	if (pthread_cond_init(&hub->burnout_signal, NULL))
+	{
+		pthread_mutex_destroy(&hub->burnout_mutex);
+		pthread_mutex_destroy(&hub->count_mutex);
+		pthread_mutex_destroy(&hub->heap_mutex);
+		return (1);
+	}
+	if (pthread_cond_init(&hub->start_signal, NULL))
+	{
+		pthread_mutex_destroy(&hub->burnout_mutex);
+		pthread_mutex_destroy(&hub->count_mutex);
+		pthread_mutex_destroy(&hub->heap_mutex);
+		pthread_cond_destroy(&hub->burnout_signal);
+		return (1);
+	}
+	return (0);
+}
 
 int	hub_inits(t_hub *hub)
 {
@@ -28,14 +48,7 @@ int	hub_inits(t_hub *hub)
 		pthread_mutex_destroy(&hub->heap_mutex);
 		return (1);
 	}
-	if (pthread_cond_init(&hub->signal, NULL))
-	{
-		pthread_mutex_destroy(&hub->burnout_mutex);
-		pthread_mutex_destroy(&hub->count_mutex);
-		pthread_mutex_destroy(&hub->heap_mutex);
-		return (1);
-	}
-	return (0);
+	return (hub_inits2(hub));
 }
 
 void	*free_hub(t_hub *hub)
@@ -45,7 +58,7 @@ void	*free_hub(t_hub *hub)
 	pthread_mutex_destroy(&hub->burnout_mutex);
 	pthread_mutex_destroy(&hub->count_mutex);
 	pthread_mutex_destroy(&hub->heap_mutex);
-	pthread_cond_destroy(&hub->signal);
+	pthread_cond_destroy(&hub->burnout_signal);
 	i = 0;
 	if (hub->coders)
 	{

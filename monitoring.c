@@ -6,7 +6,7 @@
 /*   By: ayteyssi <ayteyssi@student.42.fr>          +#+  +:+       +#+        */
 /*                                                +#+#+#+#+#+   +#+           */
 /*   Created: 2026/06/10 17:20:44 by ayteyssi          #+#    #+#             */
-/*   Updated: 2026/07/19 15:39:53 by ayteyssi         ###   ########.fr       */
+/*   Updated: 2026/07/20 14:27:50 by ayteyssi         ###   ########.fr       */
 /*                                                                            */
 /* ************************************************************************** */
 
@@ -40,7 +40,7 @@ static void	monitor_start(t_coder *coder, int *i)
 	gettimeofday(&coder->hub->program_start, NULL);
 	pthread_mutex_lock(&coder->hub->burnout_mutex);
 	coder->hub->burnout = 0;
-	pthread_cond_broadcast(&coder->hub->signal);
+	pthread_cond_broadcast(&coder->hub->start_signal);
 	gettimeofday(&coder->hub->program_start, NULL);
 	pthread_mutex_unlock(&coder->hub->burnout_mutex);
 }
@@ -76,7 +76,7 @@ void	*routine_monitor(void *data)
 		{
 			pthread_mutex_lock(&coder[i].hub->burnout_mutex);
 			coder[i].hub->burnout = 1;
-			pthread_cond_broadcast(&coder[i].hub->signal);
+			pthread_cond_broadcast(&coder[i].hub->burnout_signal);
 			pthread_mutex_unlock(&coder[i].hub->burnout_mutex);
 			coder[i].finished = 2;
 			pthread_mutex_unlock(&coder[i].mutex);

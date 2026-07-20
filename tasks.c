@@ -6,7 +6,7 @@
 /*   By: ayteyssi <ayteyssi@student.42.fr>          +#+  +:+       +#+        */
 /*                                                +#+#+#+#+#+   +#+           */
 /*   Created: 2026/05/25 14:45:31 by ayteyssi          #+#    #+#             */
-/*   Updated: 2026/07/19 15:41:00 by ayteyssi         ###   ########.fr       */
+/*   Updated: 2026/07/20 14:26:20 by ayteyssi         ###   ########.fr       */
 /*                                                                            */
 /* ************************************************************************** */
 
@@ -60,7 +60,8 @@ static void	start_coder(t_coder *coder)
 {
 	pthread_mutex_lock(&coder->hub->burnout_mutex);
 	while (coder->hub->burnout < 0)
-		pthread_cond_wait(&coder->hub->signal, &coder->hub->burnout_mutex);
+		pthread_cond_wait(&coder->hub->start_signal,
+			&coder->hub->burnout_mutex);
 	pthread_mutex_unlock(&coder->hub->burnout_mutex);
 	if (coder->hub->params->scheduler == &edf
 		&& (coder->id % 2 == 0 || (coder->hub->params->number_of_coders % 2 == 1
@@ -69,7 +70,8 @@ static void	start_coder(t_coder *coder)
 		pthread_mutex_lock(&coder->hub->count_mutex);
 		while (coder->hub->uneven_start_count
 			< coder->hub->params->number_of_coders / 2)
-			pthread_cond_wait(&coder->hub->signal, &coder->hub->count_mutex);
+			pthread_cond_wait(&coder->hub->start_signal,
+				&coder->hub->count_mutex);
 		pthread_mutex_unlock(&coder->hub->count_mutex);
 	}
 	pthread_mutex_lock(&coder->mutex);

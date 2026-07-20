@@ -6,7 +6,7 @@
 /*   By: ayteyssi <ayteyssi@student.42.fr>          +#+  +:+       +#+        */
 /*                                                +#+#+#+#+#+   +#+           */
 /*   Created: 2026/06/19 11:32:53 by ayteyssi          #+#    #+#             */
-/*   Updated: 2026/07/20 10:03:05 by ayteyssi         ###   ########.fr       */
+/*   Updated: 2026/07/20 13:58:36 by ayteyssi         ###   ########.fr       */
 /*                                                                            */
 /* ************************************************************************** */
 
@@ -87,7 +87,7 @@ int	take_dongles(t_coder *coder)
 		coder->hub->uneven_start_count++;
 		if (coder->hub->uneven_start_count
 			== coder->hub->params->number_of_coders / 2)
-			pthread_cond_broadcast(&coder->hub->signal);
+			pthread_cond_broadcast(&coder->hub->start_signal);
 		pthread_mutex_unlock(&coder->hub->count_mutex);
 	}
 	if (queue(coder) == 1)

@@ -6,7 +6,7 @@
 /*   By: ayteyssi <ayteyssi@student.42.fr>          +#+  +:+       +#+        */
 /*                                                +#+#+#+#+#+   +#+           */
 /*   Created: 2026/06/10 16:51:05 by ayteyssi          #+#    #+#             */
-/*   Updated: 2026/07/19 15:40:27 by ayteyssi         ###   ########.fr       */
+/*   Updated: 2026/07/20 13:49:09 by ayteyssi         ###   ########.fr       */
 /*                                                                            */
 /* ************************************************************************** */
 
@@ -58,7 +58,7 @@ int	wait(t_hub *hub, int time_to_wait)
 	absolute_waiting(time_to_wait, &absolute_waiting_time, NULL);
 	while (!hub->burnout)
 	{
-		rc = pthread_cond_timedwait(&hub->signal, &hub->burnout_mutex,
+		rc = pthread_cond_timedwait(&hub->burnout_signal, &hub->burnout_mutex,
 				&absolute_waiting_time);
 		if (rc == ETIMEDOUT)
 			break ;
