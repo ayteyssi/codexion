@@ -6,14 +6,14 @@
 /*   By: ayteyssi <ayteyssi@student.42.fr>          +#+  +:+       +#+        */
 /*                                                +#+#+#+#+#+   +#+           */
 /*   Created: 2026/06/10 17:20:44 by ayteyssi          #+#    #+#             */
-/*   Updated: 2026/07/12 13:43:28 by ayteyssi         ###   ########.fr       */
+/*   Updated: 2026/07/19 15:39:53 by ayteyssi         ###   ########.fr       */
 /*                                                                            */
 /* ************************************************************************** */
 
 #include "codexion.h"
 
-/* to_add in millisec, result in usec*/
-long long int	timeval_to_lli(struct timeval time, int to_add)
+/* to_add in millisec, result in usec */
+static long long int	timeval_to_lli(struct timeval time, int to_add)
 {
 	long long int	result;
 
@@ -23,29 +23,29 @@ long long int	timeval_to_lli(struct timeval time, int to_add)
 	return (result);
 }
 
-int	deadline_reached(t_coder *coder, t_params *params)
+static int	deadline_reached(t_coder *coder, t_params *params)
 {
 	struct timeval	time_now;
 
 	gettimeofday(&time_now, NULL);
-	(void)params;
 	if (timeval_to_lli(time_now, 0)
-			> timeval_to_lli(coder->last_compile, params->time_to_burnout))
+		> timeval_to_lli(coder->last_compile, params->time_to_burnout))
 		return (1);
 	return (0);
 }
 
-void	monitor_start(t_coder *coder)
+static void	monitor_start(t_coder *coder, int *i)
 {
+	*i = 0;
 	gettimeofday(&coder->hub->program_start, NULL);
 	pthread_mutex_lock(&coder->hub->burnout_mutex);
-	coder->hub->monitor_ready = 1;
+	coder->hub->burnout = 0;
 	pthread_cond_broadcast(&coder->hub->signal);
 	gettimeofday(&coder->hub->program_start, NULL);
 	pthread_mutex_unlock(&coder->hub->burnout_mutex);
 }
 
-int	compilation_finished(t_coder *coder)
+static int	compilation_finished(t_coder *coder)
 {
 	static int	count_finished = 0;
 	int			local_finished;
@@ -56,9 +56,9 @@ int	compilation_finished(t_coder *coder)
 		count_finished++;
 	else
 		count_finished = 0;
-	if (count_finished == coder->hub->params->number_of_coders)
-		return (1);
-	return (0);
+	if (count_finished < coder->hub->params->number_of_coders)
+		return (0);
+	return (1);
 }
 
 void	*routine_monitor(void *data)
@@ -67,18 +67,18 @@ void	*routine_monitor(void *data)
 	int		i;
 
 	coder = data;
-	i = 0;
-	monitor_start(coder);
+	monitor_start(coder, &i);
 	while (1)
 	{
 		pthread_mutex_lock(&coder[i].mutex);
-		if (coder[i].finished == 0 && deadline_reached(&coder[i], coder->hub->params))
+		if (coder[i].finished == 0
+			&& deadline_reached(&coder[i], coder->hub->params))
 		{
-			coder[i].finished = 2;
 			pthread_mutex_lock(&coder[i].hub->burnout_mutex);
 			coder[i].hub->burnout = 1;
 			pthread_cond_broadcast(&coder[i].hub->signal);
 			pthread_mutex_unlock(&coder[i].hub->burnout_mutex);
+			coder[i].finished = 2;
 			pthread_mutex_unlock(&coder[i].mutex);
 			break ;
 		}

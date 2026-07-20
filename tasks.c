@@ -6,27 +6,33 @@
 /*   By: ayteyssi <ayteyssi@student.42.fr>          +#+  +:+       +#+        */
 /*                                                +#+#+#+#+#+   +#+           */
 /*   Created: 2026/05/25 14:45:31 by ayteyssi          #+#    #+#             */
-/*   Updated: 2026/07/12 02:50:19 by ayteyssi         ###   ########.fr       */
+/*   Updated: 2026/07/19 15:41:00 by ayteyssi         ###   ########.fr       */
 /*                                                                            */
 /* ************************************************************************** */
 
 #include "codexion.h"
 
-int	compile(t_coder *coder, int compile_nb)
+static int	compile(t_coder *coder, int compile_nb)
 {
 	if (take_dongles(coder) == 1)
 		return (1);
+	pthread_mutex_lock(&coder->hub->heap_mutex);
+	pthread_mutex_lock(&coder->mutex);
 	pthread_mutex_lock(&coder->hub->burnout_mutex);
 	if (!coder->hub->burnout)
 	{
-		pthread_mutex_lock(&coder->mutex);
 		codexion_print(coder, "is compiling");
+		out_queue(coder);
+		pthread_mutex_unlock(&coder->hub->heap_mutex);
 		if (compile_nb == coder->hub->params->number_of_compiles_required)
 			coder->finished = 1;
+		gettimeofday(&coder->last_compile, NULL);
 		pthread_mutex_unlock(&coder->mutex);
 	}
 	if (wait(coder->hub, coder->hub->params->time_to_compile))
 	{
+		pthread_mutex_unlock(&coder->hub->heap_mutex);
+		pthread_mutex_unlock(&coder->mutex);
 		release_dongles(coder);
 		return (1);
 	}
@@ -34,7 +40,7 @@ int	compile(t_coder *coder, int compile_nb)
 	return (0);
 }
 
-int	debug(t_coder *coder)
+static int	debug(t_coder *coder)
 {
 	pthread_mutex_lock(&coder->hub->burnout_mutex);
 	if (!coder->hub->burnout)
@@ -42,7 +48,7 @@ int	debug(t_coder *coder)
 	return (wait(coder->hub, coder->hub->params->time_to_debug));
 }
 
-int	refactor(t_coder *coder)
+static int	refactor(t_coder *coder)
 {
 	pthread_mutex_lock(&coder->hub->burnout_mutex);
 	if (!coder->hub->burnout)
@@ -50,22 +56,37 @@ int	refactor(t_coder *coder)
 	return (wait(coder->hub, coder->hub->params->time_to_refactor));
 }
 
-void	*routine(void *data)
+static void	start_coder(t_coder *coder)
+{
+	pthread_mutex_lock(&coder->hub->burnout_mutex);
+	while (coder->hub->burnout < 0)
+		pthread_cond_wait(&coder->hub->signal, &coder->hub->burnout_mutex);
+	pthread_mutex_unlock(&coder->hub->burnout_mutex);
+	if (coder->hub->params->scheduler == &edf
+		&& (coder->id % 2 == 0 || (coder->hub->params->number_of_coders % 2 == 1
+				&& coder->id == coder->hub->params->number_of_coders)))
+	{
+		pthread_mutex_lock(&coder->hub->count_mutex);
+		while (coder->hub->uneven_start_count
+			< coder->hub->params->number_of_coders / 2)
+			pthread_cond_wait(&coder->hub->signal, &coder->hub->count_mutex);
+		pthread_mutex_unlock(&coder->hub->count_mutex);
+	}
+	pthread_mutex_lock(&coder->mutex);
+	coder->last_compile = coder->hub->program_start;
+	coder->finished = 0;
+	pthread_mutex_unlock(&coder->mutex);
+}
+
+void	*coder_routine(void *data)
 {
 	int		i;
 	t_coder	*coder;
 
 	coder = data;
-	pthread_mutex_lock(&coder->hub->burnout_mutex);
-	while (coder->hub->monitor_ready != 1)
-		pthread_cond_wait(&coder->hub->signal, &coder->hub->burnout_mutex);
-	pthread_mutex_unlock(&coder->hub->burnout_mutex);
-	pthread_mutex_lock(&coder->mutex);
-	coder->last_compile = coder->hub->program_start;
-	coder->finished = 0;
-	pthread_mutex_unlock(&coder->mutex);
+	start_coder(coder);
 	i = 0;
-	while (i < coder->hub->params->number_of_compiles_required) // faire continuer indéfiniment
+	while (i < coder->hub->params->number_of_compiles_required)
 	{
 		if (compile(coder, i + 1) || debug(coder) || refactor(coder))
 			break ;

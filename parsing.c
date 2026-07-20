@@ -6,37 +6,24 @@
 /*   By: ayteyssi <ayteyssi@student.42.fr>          +#+  +:+       +#+        */
 /*                                                +#+#+#+#+#+   +#+           */
 /*   Created: 2026/05/11 17:33:15 by ayteyssi          #+#    #+#             */
-/*   Updated: 2026/07/12 02:48:27 by ayteyssi         ###   ########.fr       */
+/*   Updated: 2026/07/19 15:40:07 by ayteyssi         ###   ########.fr       */
 /*                                                                            */
 /* ************************************************************************** */
 
 #include "codexion.h"
 #include <stdlib.h>
+#include <string.h>
 
-int	ft_strcmp(const char *s1, const char *s2)
+static void	*parse_scheduler(char *arg)
 {
-	size_t	i;
-
-	i = 0;
-	while (s1[i] || s2[i])
-	{
-		if (s1[i] != s2[i])
-			return ((unsigned char)s1[i] - (unsigned char)s2[i]);
-		i++;
-	}
-	return (0);
-}
-
-void	*parse_scheduler(char *arg)
-{
-	if (ft_strcmp("fifo", arg) == 0)
+	if (strcmp("fifo", arg) == 0)
 		return (&fifo);
-	if (ft_strcmp("edf", arg) == 0)
+	if (strcmp("edf", arg) == 0)
 		return (&edf);
 	return (NULL);
 }
 
-int	is_int(char *str)
+static int	is_int(char *str)
 {
 	int				i;
 	long long int	value_check;
@@ -57,7 +44,7 @@ int	is_int(char *str)
 	return (1);
 }
 
-int	parse_nbr(int *to_fill, char *arg, int zero_allowed)
+static int	parse_nbr(int *to_fill, char *arg, int zero_allowed)
 {
 	int	nb;
 

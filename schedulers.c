@@ -6,7 +6,7 @@
 /*   By: ayteyssi <ayteyssi@student.42.fr>          +#+  +:+       +#+        */
 /*                                                +#+#+#+#+#+   +#+           */
 /*   Created: 2026/06/19 06:14:40 by ayteyssi          #+#    #+#             */
-/*   Updated: 2026/07/12 02:50:49 by ayteyssi         ###   ########.fr       */
+/*   Updated: 2026/07/19 15:40:16 by ayteyssi         ###   ########.fr       */
 /*                                                                            */
 /* ************************************************************************** */
 
@@ -22,14 +22,12 @@ void	fifo(t_coder *coder)
 	node->heap_next = coder;
 }
 
-/* les 2 à sophistiquer ? */
-
-int	edf_insert(t_coder *current_coder, t_coder *heap_coder)
+static int	edf_insert(t_coder *current_coder, t_coder *heap_coder)
 {
 	struct timeval	current_coder_time;
 	struct timeval	heap_coder_time;
 
-	pthread_mutex_lock(&current_coder->mutex); // pas besoin de lock ?
+	pthread_mutex_lock(&current_coder->mutex);
 	current_coder_time = current_coder->last_compile;
 	pthread_mutex_unlock(&current_coder->mutex);
 	pthread_mutex_lock(&heap_coder->mutex);
@@ -52,7 +50,7 @@ void	edf(t_coder *coder)
 
 	prev = NULL;
 	node = coder->hub->heap;
-	while (node->heap_next)
+	while (node)
 	{
 		if (edf_insert(coder, node))
 			break ;

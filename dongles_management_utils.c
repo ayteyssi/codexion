@@ -6,7 +6,7 @@
 /*   By: ayteyssi <ayteyssi@student.42.fr>          +#+  +:+       +#+        */
 /*                                                +#+#+#+#+#+   +#+           */
 /*   Created: 2026/06/30 00:18:34 by ayteyssi          #+#    #+#             */
-/*   Updated: 2026/07/12 13:51:32 by ayteyssi         ###   ########.fr       */
+/*   Updated: 2026/07/18 23:18:56 by ayteyssi         ###   ########.fr       */
 /*                                                                            */
 /* ************************************************************************** */
 
@@ -32,7 +32,6 @@ void	out_queue(t_coder *coder)
 {
 	t_coder	*node;
 
-	pthread_mutex_lock(&coder->hub->heap_mutex);
 	node = coder->hub->heap;
 	if (node->id == coder->id)
 		coder->hub->heap = node->heap_next;
@@ -42,26 +41,27 @@ void	out_queue(t_coder *coder)
 			node = node->heap_next;
 		node->heap_next = node->heap_next->heap_next;
 	}
-	pthread_mutex_unlock(&coder->hub->heap_mutex);
 	coder->heap_next = NULL;
 }
 
 int	find_coders(t_coder *coder)
 {
 	t_coder		*node;
-	int			left_coder;
-	int			right_coder;
+	int			left_off;
+	int			right_off;
 
-	if (coder->id == 1)
-		left_coder = coder->hub->params->number_of_coders;
-	else
-		left_coder = coder->id - 1;
-	right_coder = (coder->id + 1) % coder->hub->params->number_of_coders + 1;
+	left_off = 0;
+	right_off = 0;
 	pthread_mutex_lock(&coder->hub->heap_mutex);
 	node = coder->hub->heap;
 	while (node && node->id != coder->id)
 	{
-		if (node->id == left_coder || node->id == right_coder)
+		if (node->id == coder->neighbors[0])
+			left_off = 1;
+		if (node->id == coder->neighbors[3])
+			right_off = 1;
+		if ((node->id == coder->neighbors[1] && !left_off)
+			|| (node->id == coder->neighbors[2] && !right_off))
 		{
 			pthread_mutex_unlock(&coder->hub->heap_mutex);
 			return (1);

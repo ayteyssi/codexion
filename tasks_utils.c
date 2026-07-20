@@ -6,7 +6,7 @@
 /*   By: ayteyssi <ayteyssi@student.42.fr>          +#+  +:+       +#+        */
 /*                                                +#+#+#+#+#+   +#+           */
 /*   Created: 2026/06/10 16:51:05 by ayteyssi          #+#    #+#             */
-/*   Updated: 2026/07/12 02:49:44 by ayteyssi         ###   ########.fr       */
+/*   Updated: 2026/07/19 15:40:27 by ayteyssi         ###   ########.fr       */
 /*                                                                            */
 /* ************************************************************************** */
 
@@ -15,7 +15,7 @@
 #include <errno.h>
 
 /* time_to_wait in milliseconds */
-void	absolute_waiting(int time_to_wait, struct timespec *abs_wait,
+static void	absolute_waiting(int time_to_wait, struct timespec *abs_wait,
 						struct timeval *optional_starting_point)
 {
 	struct timeval			starting_time;

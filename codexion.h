@@ -6,7 +6,7 @@
 /*   By: ayteyssi <ayteyssi@student.42.fr>          +#+  +:+       +#+        */
 /*                                                +#+#+#+#+#+   +#+           */
 /*   Created: 2026/05/11 17:05:19 by ayteyssi          #+#    #+#             */
-/*   Updated: 2026/07/12 02:55:07 by ayteyssi         ###   ########.fr       */
+/*   Updated: 2026/07/19 15:31:07 by ayteyssi         ###   ########.fr       */
 /*                                                                            */
 /* ************************************************************************** */
 
@@ -40,8 +40,6 @@ typedef struct s_dongle
 struct					s_hub;
 typedef struct s_hub	t_hub;
 
-/*  finished is set on 1 by the thread itself if it finished its tasks
-	and set to 2 by the monitor thread if deadline has been reached by the coder */
 typedef struct s_coder
 {
 	int				id;
@@ -52,6 +50,7 @@ typedef struct s_coder
 	t_dongle		*right_dongle;
 	int				finished;
 	t_coder			*heap_next;
+	int				neighbors[4];
 }	t_coder;
 
 typedef struct s_hub
@@ -62,24 +61,36 @@ typedef struct s_hub
 	t_coder			*heap;
 	pthread_mutex_t	heap_mutex;
 	struct timeval	program_start;
+	int				uneven_start_count;
+	pthread_mutex_t	count_mutex;
 	int				burnout;
 	pthread_mutex_t	burnout_mutex;
-	int				monitor_ready;
 	pthread_cond_t	signal;
 }	t_hub;
 
+// Initialization
 char	*get_params(int ac, char **args, t_params *params);
 t_hub	*init_hub(t_params *params);
-void	*routine(void *data);
+int		hub_inits(t_hub *hub);
+void	*free_hub(t_hub *hub);
+
+// Main functions
+void	*coder_routine(void *data);
 void	codexion_print(t_coder *coder, char *msg);
 int		wait(t_hub *hub, int time_to_wait);
+
+// Monitoring
 void	*routine_monitor(void *data);
+
+// Dongles management
 int		take_dongles(t_coder *coder);
 void	release_dongles(t_coder *coder);
-void	fifo(t_coder *coder);
-void	edf(t_coder *coder);
 int		find_coders(t_coder *coder);
 int		wait_dongle(t_dongle *dongle, t_hub *hub);
 void	out_queue(t_coder *coder);
+
+// schedulers
+void	fifo(t_coder *coder);
+void	edf(t_coder *coder);
 
 #endif

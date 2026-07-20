@@ -9,6 +9,7 @@ INC = ${INC_DIR}codexion.h
 SRCS =	main.c						\
 		parsing.c					\
 		initialization.c			\
+		initialization2.c			\
 		tasks.c						\
 		tasks_utils.c				\
 		monitoring.c				\
