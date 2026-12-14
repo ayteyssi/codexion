@@ -6,11 +6,12 @@
 /*   By: ayteyssi <ayteyssi@student.42.fr>          +#+  +:+       +#+        */
 /*                                                +#+#+#+#+#+   +#+           */
 /*   Created: 2026/06/10 17:20:44 by ayteyssi          #+#    #+#             */
-/*   Updated: 2026/07/20 14:27:50 by ayteyssi         ###   ########.fr       */
+/*   Updated: 2026/12/14 19:15:41 by ayteyssi         ###   ########.fr       */
 /*                                                                            */
 /* ************************************************************************** */
 
 #include "codexion.h"
+#include <unistd.h>
 
 /* to_add in millisec, result in usec */
 static long long int	timeval_to_lli(struct timeval time, int to_add)
@@ -86,6 +87,7 @@ void	*routine_monitor(void *data)
 			break ;
 		if (i == coder[i - 1].hub->params->number_of_coders)
 			i = 0;
+		usleep(1);
 	}
 	return (NULL);
 }
